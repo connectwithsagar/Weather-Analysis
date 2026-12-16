@@ -1,102 +1,93 @@
-# Weather Data Analysis
+# Weather Analysis — Historical Weather Intelligence
 
-## 📌 Project Overview
-This project analyzes weather data across multiple cities using **Pandas**, **NumPy**, **Matplotlib**, and **Seaborn**.  
-It combines temperature, humidity, pressure, wind speed, wind direction, and weather description data to extract insights and visualize trends.
+A reproducible Python project that cleans and aligns historical weather observations, reports data quality, and produces a standalone HTML analytics report with six charts and downloadable CSV summaries. Unlike a live weather service, this project analyzes the records already committed in this repository.
 
----
+![Six charts generated from the repository's first 72 timestamp rows](docs/chart-preview.jpg)
 
-## 📂 Dataset
-The project uses multiple CSV files:
-- `temperature.csv`
-- `humidity.csv`
-- `pressure.csv`
-- `wind_speed.csv`
-- `wind_direction.csv`
-- `weather_description.csv`
-- `city_attributes.csv`
+*Chart preview only: first 72 rows of each source metric, 36 cities, October 2012. The full dataset can be analyzed using the commands below. The preview is not a full-period finding or a browser screenshot.*
 
-**Note:** The `city_attributes.csv` file contains metadata about cities, such as location and geographical attributes.
+## Overview
 
----
+- Combine six hourly weather tables using timestamp and city as the observation key.
+- Convert Kelvin temperature readings to Celsius before computing averages.
+- Preserve missing observations instead of forward-filling across cities.
+- Validate source timestamps, numeric ranges and city selection.
+- Filter by city and a date window, and optionally use a small preview sample.
+- Export an offline HTML report, a city temperature summary and a metric completeness table.
 
-## 🛠 Features
-1. **Data Loading & Transformation**
-   - Reads multiple CSV files.
-   - Uses **Pandas melt** to reshape datasets for merging.
-   - Merges all datasets on `datetime` and `city`.
+## Architecture
 
-2. **Data Cleaning**
-   - Renames columns for consistency.
-   - Converts `datetime` column to `datetime` objects.
-   - Fills missing values using forward fill (`ffill`).
+```mermaid
+flowchart LR
+  A[Six weather CSVs] --> B[Validate and reshape]
+  C[City metadata] --> B
+  B --> D[Outer alignment by timestamp and city]
+  D --> E[Observed-only aggregation and coverage]
+  E --> F[HTML charts]
+  E --> G[CSV summaries]
+```
 
-3. **Data Analysis & Visualization**
-   - **Monthly Average Temperature** (Line chart)
-   - **Correlation Heatmap** between temperature, humidity, pressure, and wind speed.
-   - **Wind Speed Distribution** (Histogram)
-   - **Top 10 Weather Descriptions** (Horizontal bar chart)
-   - **Hottest & Coldest Cities** ranking
+## Run locally
 
----
+Tested with Python 3.12 and pinned Pandas, NumPy and Matplotlib versions. No API keys or server are needed.
 
-## 📊 Visualizations
-1. **Monthly Avg Temperature**
-   - Shows seasonal temperature trends.
-
-2. **Correlation Heatmap**
-   - Displays correlations between numerical weather attributes.
-
-3. **Wind Speed Distribution**
-   - Shows the frequency distribution of wind speeds.
-
-4. **Weather Description Frequency**
-   - Shows the most common weather descriptions.
-
----
-
-## 🚀 Installation & Usage
-### **1. Install Dependencies**
 ```bash
-pip install pandas numpy matplotlib seaborn
+git clone https://github.com/connectwithsagar/Weather-Analysis.git
+cd Weather-Analysis
+python -m venv .venv
 ```
 
-### **2. Place CSV files**
-Ensure all CSV files are in the same directory as the script.
+Activate the environment: Windows PowerShell `.venv\Scripts\Activate.ps1`; Linux/macOS `source .venv/bin/activate`.
 
-### **3. Run the Script**
 ```bash
-python analysis.py
+pip install -r requirements.txt
+python Analysis.py
 ```
 
----
+Open `reports/report.html` in your browser. Generated outputs are intentionally excluded from version control.
 
-## 📈 Example Output
-```
-Top 5 Coldest Cities:
- cityA    5.2
- cityB    6.1
- cityC    7.0
- cityD    7.5
- cityE    8.0
+Quick preview using the first 72 rows of each source metric:
 
-Top 5 Hottest Cities:
- cityV    28.1
- cityW    29.0
- cityX    29.8
- cityY    30.5
- cityZ    31.2
+```bash
+python Analysis.py --sample-rows 72 --output-dir reports/preview
 ```
 
----
+Compare selected cities in a specified time range:
 
-## 🧠 Skills & Tools
-- Python (Pandas, NumPy)
-- Data Cleaning & Transformation
-- Data Visualization (Matplotlib, Seaborn)
-- Exploratory Data Analysis (EDA)
+```bash
+python Analysis.py --city "New York" --city "Toronto" --start 2015-01-01 --end 2016-01-01
+```
 
----
+Start is inclusive and end is exclusive. Repeat `--city` to compare cities. Set `--data-dir` to use another directory with the same CSV structure. Set `--min-coverage 0.9` to require 90% observed temperature coverage for city ranking.
 
-## 📜 License
-This project is open-source and free to use for educational purposes.
+## Report outputs
+
+| File | Description |
+| --- | --- |
+| `report.html` | Self-contained, responsive HTML analytics report; no internet required |
+| `city_summary.csv` | Observed mean temperature, counts, coverage fraction and eligibility per city |
+| `data_quality.csv` | Observed and aligned slot counts, with coverage fraction by metric |
+
+The report includes chronological temperature trends, warmest/coolest eligible cities, Pearson correlations, wind-speed distribution, weather-description frequencies and data completeness. Date ranges of 90 days or less use daily means; longer ranges use calendar-month means.
+
+## Dataset and methodology
+
+The repository contains `temperature.csv`, `humidity.csv`, `pressure.csv`, `wind_speed.csv`, `wind_direction.csv`, `weather_description.csv` and `city_attributes.csv`. Its schema and initial timestamp match the [Historical Hourly Weather Data 2012–2017 dataset on Kaggle](https://www.kaggle.com/datasets/selfishgene/historical-hourly-weather-data). The original repository does not document provenance, so this identification and reuse permissions should be confirmed before redistributing data beyond the existing repository.
+
+Temperature values are treated as Kelvin and converted to Celsius; humidity as percent, pressure as hPa, and wind direction as degrees. The wind-speed unit is not documented in this repository, so its chart retains source units without claiming km/h. Source timestamps are not assigned an assumed timezone.
+
+No imputation is performed. Coverage is calculated against aligned timestamp/city slots from the union of source timestamps; gaps absent from **all** source files are not counted. Means use available observations rather than equal weighting by city, year or month. City ranking uses an 80% minimum temperature coverage threshold by default, but coverage alone cannot eliminate seasonal biases. Correlations are exploratory and use available paired observations with at least three rows.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Seven offline regression tests cover conversion, missingness, validity checks, data alignment, coverage ranking, city/date/sample filtering and HTML/CSV exports.
+
+The preview was generated using actual small excerpts of all six repository metric files and the city metadata. The complete dataset still needs an end-to-end run on a local clone; no live weather or forecasting service is implemented.
+
+## Skills demonstrated
+
+Python · Pandas · NumPy · Matplotlib · data reshaping · time-series aggregation · data-quality reporting · reproducible analytics · regression testing
